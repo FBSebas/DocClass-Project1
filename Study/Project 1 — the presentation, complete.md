@@ -195,29 +195,29 @@ For each piece: what it's for → the code → line by line in plain words → t
 **What it's for:** both the keywords file and the articles need "open this file and give me all its text". Because some articles are in a different encoding, this is a little tricky, so it's written once and used twice.
 
 ```python
-def Read_Text_File(filename):
-    try:
-        f = open(filename, "r", encoding="utf-8")
-    except:
-        raise FileNotFoundError
-    try:
-        text = f.read()
-    except UnicodeDecodeError:
-        f.close()
-        f = open(filename, "r", encoding="windows-1252")
-        text = f.read()
-    f.close()
-    return text
+ 1 │ def Read_Text_File(filename):
+ 2 │     try:
+ 3 │         f = open(filename, "r", encoding="utf-8")
+ 4 │     except:
+ 5 │         raise FileNotFoundError
+ 6 │     try:
+ 7 │         text = f.read()
+ 8 │     except UnicodeDecodeError:
+ 9 │         f.close()
+10 │         f = open(filename, "r", encoding="windows-1252")
+11 │         text = f.read()
+12 │     f.close()
+13 │     return text
 ```
 **Line by line:**
-1. Define a function called `Read_Text_File` that receives the name of a file.
-2–3. Try to open the file for reading, as UTF-8.
-4–5. If it couldn't even be opened (it doesn't exist), raise the "file not found" error so the main program knows.
-6–7. Try to read all its text.
-8. If reading fails because the letters aren't UTF-8…
-9–11. …close it, open it again as Windows-1252, and read it again.
-12. Close the file.
-13. Give the text back.
+- **Line 1** — Define a function called `Read_Text_File` that receives the name of a file.
+- **Lines 2–3** — Try to open the file for reading, as UTF-8.
+- **Lines 4–5** — If it couldn't even be opened (it doesn't exist), raise the "file not found" error so the main program knows.
+- **Lines 6–7** — Try to read all its text.
+- **Line 8** — If reading fails because the letters aren't UTF-8…
+- **Lines 9–11** — …close it, open it again as Windows-1252, and read it again.
+- **Line 12** — Close the file.
+- **Line 13** — Give the text back.
 
 **Words:** `def` (define a function) · `filename` (parameter: the name received) · `try`/`except` (try, and what to do if it fails) · `open(…, "r", encoding=…)` (open for reading with that letter table) · `raise` (create an error on purpose) · `FileNotFoundError` (the "no such file" error) · `f.read()` (all the text) · `UnicodeDecodeError` (the "these bytes aren't valid in this encoding" error) · `f.close()` · `return`.
 
@@ -229,12 +229,20 @@ def Read_Text_File(filename):
 - **What is an encoding?** A file stores only **numbers**, not letters. An encoding is the **code book** that says which number is which letter. Normal letters have the same number in every code book (`cat` = 99 97 116 in both); special ones don't (`é` = 195 169 in UTF-8, 233 in Windows-1252). The file doesn't say which code book was used when it was saved, so Python must be told. Wrong code book → an error or garbage (`cafÃ©`). 36 articles are UTF-8, 4 are Windows-1252, so we try UTF-8 and, if it fails, read again as Windows-1252.
 - **What is `raise FileNotFoundError` for?** `Read_Text_File` only reads files; talking to the user is the main's job. So when a file can't be opened, it doesn't decide anything: it **raises** the error, which travels back up to the main, which catches it (`except FileNotFoundError:`), prints "Error: the file does not exist." and asks again. It also turns every opening problem (e.g. typing a folder name, which Python calls `IsADirectoryError`) into the one error the main listens for, so the program never crashes on a bad name.
 
+
+**Technical notes (if they dig):**
+- **`open(...)` returns a *file object*** (Python prints it as `<_io.TextIOWrapper name='kw.txt' mode='r' encoding='utf-8'>`). `f` is just the variable holding it; `.read()` and `.close()` are **methods** of that object (functions called with a dot).
+- **`encoding="utf-8"` is a *keyword argument***: an option passed by name, like `end=""` in `print`. Without it, Python uses the operating system's default encoding, which differs between Windows and Mac.
+- **`UnicodeDecodeError` appears at `read()`, not at `open()`**: opening only connects to the file; the bytes are turned into letters (decoded) when they are read. That's why there are two separate `try` blocks.
+- **A bare `except:` catches every kind of error** (missing file, a folder instead of a file, no permission). `raise FileNotFoundError` then replaces it with the one error class the main program catches. This is the statement's own model (p. 7).
+- **Why close the file:** an open file keeps a resource of the operating system busy; closing releases it. (`with open(...) as f:` closes automatically: beyond the course.)
+
 ### 2.2 Ex. 1 `DocClass_Welcome()` — the welcome message
 **What it's for:** print the introduction the statement gives, word for word (the corrector compares the text).
 ```python
-def DocClass_Welcome():
-    print("Document Classification is typically used in Document Processing for")
-    ...
+1 │ def DocClass_Welcome():
+2 │     print("Document Classification is typically used in Document Processing for")
+3 │     ...
 ```
 **Plain words:** a procedure (no `return`, no parameters) that only prints lines. Empty `()` = it receives nothing.
 
@@ -242,60 +250,68 @@ def DocClass_Welcome():
 **What it's for:** turn the keywords file into two lists the program can use: the topic names, and each topic's words.
 
 ```python
-def Read_Categories_Keywords(filename):
-    l_categories = []
-    l_keywords = []
-    text = Read_Text_File(filename)
-    for line in text.split("\n"):
-        if ":" in line:
-            parts = line.split(":")
-            l_name = parts[0].split()
-            if len(l_name) > 0:
-                l_categories.append(l_name[0].lower())
-                l_keywords.append(set(parts[1].lower().split()))
-    return l_categories, l_keywords
+ 1 │ def Read_Categories_Keywords(filename):
+ 2 │     l_categories = []
+ 3 │     l_keywords = []
+ 4 │     text = Read_Text_File(filename)
+ 5 │     for line in text.split("\n"):
+ 6 │         if ":" in line:
+ 7 │             parts = line.split(":")
+ 8 │             l_name = parts[0].split()
+ 9 │             if len(l_name) > 0:
+10 │                 l_categories.append(l_name[0].lower())
+11 │                 l_keywords.append(set(parts[1].lower().split()))
+12 │     return l_categories, l_keywords
 ```
 **Line by line** (with the line `space: nasa orbit planet`):
-1. Define the function; it receives the file's name.
-2–3. Two empty lists: one for the topic names, one for their word groups.
-4. Get the whole file as text (with our helper from D.1).
-5. Cut the text into lines and go through them one by one.
-6. Only lines with a colon are topic lines (an empty line is skipped).
-7. Cut the line at the colon: `['space', ' nasa orbit planet']`.
-8. The part before the colon, without spaces: `['space']`.
-9. Only if there really is a name there…
-10. …add the name, in lowercase, to the topics list.
-11. …and add the words after the colon, lowercase, cut at the spaces, **as a set**: `{'nasa', 'orbit', 'planet'}`.
-12. Give back both lists.
+- **Line 1** — Define the function; it receives the file's name.
+- **Lines 2–3** — Two empty lists: one for the topic names, one for their word groups.
+- **Line 4** — Get the whole file as text (with our helper from D.1).
+- **Line 5** — Cut the text into lines and go through them one by one.
+- **Line 6** — Only lines with a colon are topic lines (an empty line is skipped).
+- **Line 7** — Cut the line at the colon: `['space', ' nasa orbit planet']`.
+- **Line 8** — The part before the colon, without spaces: `['space']`.
+- **Line 9** — Only if there really is a name there…
+- **Line 10** — …add the name, in lowercase, to the topics list.
+- **Line 11** — …and add the words after the colon, lowercase, cut at the spaces, **as a set**: `{'nasa', 'orbit', 'planet'}`.
+- **Line 12** — Give back both lists.
 
 **Why the two lists match:** the name and its set are added at the same moment, so position 0 of both lists is space, position 1 is football, and so on. Two lists that match position by position are called **parallel lists**.
 
 **Words:** `l_categories` (l_ = it's a list; the topic names) · `l_keywords` (list of sets of keywords) · `text.split("\n")` (cut at every line break) · `":" in line` (does the line contain a colon?) · `parts` (the two pieces) · `parts[0]` / `parts[1]` (before / after the colon) · `.split()` with nothing inside (cut at one or more spaces, ignore spaces at the ends) · `len(l_name) > 0` (the list isn't empty) · `.append` · `.lower()` · `set(...)` · `return a, b` (two results at once).
 
+
+**Technical notes (if they dig):**
+- **`str.split(":")`** cuts at every colon and returns a **list** of strings; **`str.split()` with no argument** cuts at any run of spaces, tabs or line breaks and drops empty pieces, so double spaces and spaces at the end of a line never create empty keywords.
+- **Strings are immutable**: `.lower()` doesn't change the string, it **returns a new one**; that's why its result is used directly (`l_name[0].lower()`).
+- **`set(list)`** builds a set from any iterable, removing duplicates. Set elements must be **hashable** (immutable: strings, numbers, tuples), which keywords are.
+- **`return l_categories, l_keywords`** returns **one tuple** of two items; the caller **unpacks** it: `l_categories, l_keywords = Read_Categories_Keywords(...)`.
+- **Parallel lists** = two lists where position i of both refers to the same thing; kept aligned because both `append`s happen in the same iteration.
+
 ### 2.4 Ex. 3 `Document_Reader(filename)` — cut an article into words
 **What it's for:** turn an article into a clean list of words, so we can compare them with the keywords.
 
 ```python
-def Document_Reader(filename):
-    text = Read_Text_File(filename)
-    clean = ""
-    for c in text:
-        if c.isalnum():
-            clean = clean + c.lower()
-        else:
-            clean = clean + " "
-    l_words = clean.split()
-    return l_words
+ 1 │ def Document_Reader(filename):
+ 2 │     text = Read_Text_File(filename)
+ 3 │     clean = ""
+ 4 │     for c in text:
+ 5 │         if c.isalnum():
+ 6 │             clean = clean + c.lower()
+ 7 │         else:
+ 8 │             clean = clean + " "
+ 9 │     l_words = clean.split()
+10 │     return l_words
 ```
 **Line by line:**
-1. Define the function; it receives the article's file name.
-2. Get all its text.
-3. Start an empty string we'll build letter by letter.
-4. Go through the text one character at a time.
-5–6. If it's a letter or a digit, add it in lowercase.
-7–8. Anything else (space, comma, hyphen, apostrophe…) becomes a space.
-9. Cut the clean text at the spaces into a list of words.
-10. Give the list back.
+- **Line 1** — Define the function; it receives the article's file name.
+- **Line 2** — Get all its text.
+- **Line 3** — Start an empty string we'll build letter by letter.
+- **Line 4** — Go through the text one character at a time.
+- **Lines 5–6** — If it's a letter or a digit, add it in lowercase.
+- **Lines 7–8** — Anything else (space, comma, hyphen, apostrophe…) becomes a space.
+- **Line 9** — Cut the clean text at the spaces into a list of words.
+- **Line 10** — Give the list back.
 
 **Example:** `NASA-team couldn't` → `nasa team couldn t` → `['nasa', 'team', 'couldn', 't']` (exactly the statement's own example).
 
@@ -303,33 +319,40 @@ def Document_Reader(filename):
 
 **Words:** `c` (one character) · `.isalnum()` (is it a letter or digit?) · `clean` (the text we build) · `l_words` (the list of words).
 
+
+**Technical notes (if they dig):**
+- **`for c in text`** iterates over a string character by character (a string is a sequence, like a list).
+- **`str.isalnum()`** is True for letters and digits in any alphabet (`'é'` and `'²'` count too, since Python strings are Unicode); False for spaces, punctuation, `'_'` and curly quotes `’`.
+- **`clean = clean + c`** builds a **new string** each time (strings are immutable). Fine for articles of a few hundred words; for very long texts, collecting pieces in a list and using `"".join(...)` is faster (beyond the course).
+- **`split()` with no argument** collapses the many spaces we created into single separators, so no empty words appear.
+
 ### 2.5 Ex. 4 `Count_Frequencies(l_words, l_categories, l_keywords)` — count the tally marks
 **What it's for:** for every topic and every one of its keywords, how many times it appears in the article.
 
 ```python
-def Count_Frequencies(l_words, l_categories, l_keywords):
-    d_frequencies = {}
-    for i in range(len(l_categories)):
-        d_frequencies[l_categories[i]] = {}
-        for keyword in l_keywords[i]:
-            d_frequencies[l_categories[i]][keyword] = 0
-    for word in l_words:
-        for i in range(len(l_categories)):
-            if word in l_keywords[i]:
-                d_frequencies[l_categories[i]][word] += 1
-    return d_frequencies
+ 1 │ def Count_Frequencies(l_words, l_categories, l_keywords):
+ 2 │     d_frequencies = {}
+ 3 │     for i in range(len(l_categories)):
+ 4 │         d_frequencies[l_categories[i]] = {}
+ 5 │         for keyword in l_keywords[i]:
+ 6 │             d_frequencies[l_categories[i]][keyword] = 0
+ 7 │     for word in l_words:
+ 8 │         for i in range(len(l_categories)):
+ 9 │             if word in l_keywords[i]:
+10 │                 d_frequencies[l_categories[i]][word] += 1
+11 │     return d_frequencies
 ```
 **Line by line:**
-1. Define the function; it receives the article's words, the topic names and their keyword sets.
-2. An empty dictionary for the results.
-3. For each topic position i (0, 1, 2…)…
-4. …create an empty inner dictionary for that topic…
-5–6. …and put every keyword of that topic in it with the count 0.
-7. Then go through every word of the article.
-8. For each topic position i…
-9. …if the word is one of that topic's keywords…
-10. …add 1 to that keyword's count in that topic.
-11. Give the dictionary back.
+- **Line 1** — Define the function; it receives the article's words, the topic names and their keyword sets.
+- **Line 2** — An empty dictionary for the results.
+- **Line 3** — For each topic position i (0, 1, 2…)…
+- **Line 4** — …create an empty inner dictionary for that topic…
+- **Lines 5–6** — …and put every keyword of that topic in it with the count 0.
+- **Line 7** — Then go through every word of the article.
+- **Line 8** — For each topic position i…
+- **Line 9** — …if the word is one of that topic's keywords…
+- **Line 10** — …add 1 to that keyword's count in that topic.
+- **Line 11** — Give the dictionary back.
 
 **Why first set everything to 0:** the statement wants 0 for keywords that never appear, and adding 1 to a key that doesn't exist would crash (`KeyError`).
 
@@ -354,46 +377,54 @@ def Count_Frequencies(l_words, l_categories, l_keywords):
 
 `i` is a topic's position: we need it because `l_categories[i]` (the name) and `l_keywords[i]` (its words) are at the same position in two lists.
 
+
+**Technical notes (if they dig):**
+- **`range(len(l_categories))`** produces the positions 0 … n−1; we loop by **index** because two parallel lists must be read at the same position.
+- **`d[key] = {}`** creates the key with an empty dictionary as its value; **`d[a][b] = 0`** writes into the inner dictionary (first `[a]` selects the inner one, then `[b]` the counter).
+- **`word in a_set`** is a **hash lookup**: on average it takes the same time whatever the size of the set (*constant time*), unlike `in` on a list, which compares one element at a time (*linear time*).
+- **`d[a][b] += 1`** is *read, add 1, write back*: reading a missing key raises **`KeyError`**, which is why every counter is created at 0 first.
+- **Cost of the whole function:** about (number of words) × (number of categories) set lookups.
+
 ### 2.6 Ex. 5 `Classify_Doc(d_frequencies)` — decide the topic
 **What it's for:** add up each topic's tally marks, turn them into percentages, and decide.
 
 ```python
-def Classify_Doc(d_frequencies):
-    d_totals = {}
-    total_all = 0
-    for category in d_frequencies:
-        total_occurrences = 0
-        for keyword in d_frequencies[category]:
-            total_occurrences += d_frequencies[category][keyword]
-        d_totals[category] = total_occurrences
-        total_all += total_occurrences
-    d_votes = {}
-    doc_category = "UNKNOWN"
-    for category in d_totals:
-        if total_all > 0:
-            exact_percentage = d_totals[category] * 100 / total_all
-        else:
-            exact_percentage = 0
-        d_votes[category] = (d_totals[category], round(exact_percentage))
-        if exact_percentage > 50:
-            doc_category = category
-    return d_votes, doc_category
+ 1 │ def Classify_Doc(d_frequencies):
+ 2 │     d_totals = {}
+ 3 │     total_all = 0
+ 4 │     for category in d_frequencies:
+ 5 │         total_occurrences = 0
+ 6 │         for keyword in d_frequencies[category]:
+ 7 │             total_occurrences += d_frequencies[category][keyword]
+ 8 │         d_totals[category] = total_occurrences
+ 9 │         total_all += total_occurrences
+10 │     d_votes = {}
+11 │     doc_category = "UNKNOWN"
+12 │     for category in d_totals:
+13 │         if total_all > 0:
+14 │             exact_percentage = d_totals[category] * 100 / total_all
+15 │         else:
+16 │             exact_percentage = 0
+17 │         d_votes[category] = (d_totals[category], round(exact_percentage))
+18 │         if exact_percentage > 50:
+19 │             doc_category = category
+20 │     return d_votes, doc_category
 ```
 **Line by line:**
-1. Define the function; it receives the counts from Ex. 4.
-2–3. A dictionary for each topic's total, and a counter for all the hits together.
-4. For each topic…
-5–7. …add up the counts of all its keywords…
-8. …store that topic's total…
-9. …and add it to the grand total.
-10. A dictionary for the results ("votes").
-11. Start by assuming the answer is UNKNOWN.
-12. For each topic again…
-13–14. …if there was at least one hit, its percentage = its total × 100 / grand total…
-15–16. …otherwise 0 (we can't divide by zero).
-17. Store the pair (total, rounded percentage).
-18–19. If the **exact** percentage is more than 50, that topic is the answer.
-20. Give back the votes and the topic.
+- **Line 1** — Define the function; it receives the counts from Ex. 4.
+- **Lines 2–3** — A dictionary for each topic's total, and a counter for all the hits together.
+- **Line 4** — For each topic…
+- **Lines 5–7** — …add up the counts of all its keywords…
+- **Line 8** — …store that topic's total…
+- **Line 9** — …and add it to the grand total.
+- **Line 10** — A dictionary for the results ("votes").
+- **Line 11** — Start by assuming the answer is UNKNOWN.
+- **Line 12** — For each topic again…
+- **Lines 13–14** — …if there was at least one hit, its percentage = its total × 100 / grand total…
+- **Lines 15–16** — …otherwise 0 (we can't divide by zero).
+- **Line 17** — Store the pair (total, rounded percentage).
+- **Lines 18–19** — If the **exact** percentage is more than 50, that topic is the answer.
+- **Line 20** — Give back the votes and the topic.
 
 **Two details worth explaining:**
 - **Rounded vs exact:** we store the rounded number, but decide with the exact one. 50.4 % is shown as 50 %, yet it's more than half, so it must win.
@@ -401,52 +432,79 @@ def Classify_Doc(d_frequencies):
 
 **Words:** `d_totals` (total per topic) · `total_all` (grand total) · `for category in d_frequencies` (goes through the dictionary's keys: the topic names) · `exact_percentage` · `round(...)` · `(a, b)` (a tuple) · `"UNKNOWN"` · `> 50` (strictly more: exactly 50 isn't enough).
 
+
+**Technical notes (if they dig):**
+- **`/` is true division**: it always gives a float (`3 * 100 / 4` → `75.0`); `//` would cut decimals and is wrong here.
+- **`round(x)`** rounds to the nearest whole number, and **halves go to the even number** (`round(12.5)` → 12, `round(13.5)` → 14: "banker's rounding"). Rounded shares can add up to 99 or 101.
+- **`(count, round(...))` is a tuple**: an immutable pair; `d_votes[c][0]` is the count, `d_votes[c][1]` the rounded percentage.
+- **`for category in d_frequencies`** iterates over the dictionary's **keys**; since Python 3.7 dictionaries keep **insertion order**, so the categories come out in the keywords file's order.
+- **`> 50` is strict**: exactly 50 % is not a majority. Only one category can exceed 50 % because the shares sum to 100.
+
 ### 2.7 `Is_Txt(file_name)` — is it a text file?
 ```python
-def Is_Txt(file_name):
-    return file_name[-4:].lower() == ".txt"
+1 │ def Is_Txt(file_name):
+2 │     return file_name[-4:].lower() == ".txt"
 ```
 **Plain words:** take the last 4 characters of the name (`"news_01.txt"[-4:]` is `".txt"`), lowercase them, and answer True if they are `.txt`. You know `[-4:]` from slicing.
 
+
+**Technical notes (if they dig):**
+- **`file_name[-4:]`** is a slice with a negative start: the last 4 characters. If the name is shorter than 4 characters, it simply returns the whole name (no error).
+- **`==` returns a boolean** (True/False), so the function can `return` the comparison directly, without an `if`.
+
 ### 2.8 `Folder_Has_Txt(folder_name)` — does the folder exist and have a text file?
 ```python
-def Folder_Has_Txt(folder_name):
-    found = False
-    if os.path.isdir(folder_name):
-        l_files = os.listdir(folder_name)
-        i = 0
-        while i < len(l_files) and not found:
-            if Is_Txt(l_files[i]) and os.path.isfile(os.path.join(folder_name, l_files[i])):
-                found = True
-            else:
-                i += 1
-    return found
+ 1 │ def Folder_Has_Txt(folder_name):
+ 2 │     found = False
+ 3 │     if os.path.isdir(folder_name):
+ 4 │         l_files = os.listdir(folder_name)
+ 5 │         i = 0
+ 6 │         while i < len(l_files) and not found:
+ 7 │             if Is_Txt(l_files[i]) and os.path.isfile(os.path.join(folder_name, l_files[i])):
+ 8 │                 found = True
+ 9 │             else:
+10 │                 i += 1
+11 │     return found
 ```
 **Plain words:** if the folder exists, get its list of names and look through them one by one, **stopping as soon as one is a real `.txt` file**. That's the search pattern you learned with lists (`while i < len(L) and not found`). Answer True or False.
 
+
+**Technical notes (if they dig):**
+- **`os.path.isdir(x)` / `os.path.isfile(x)`** return booleans: does `x` exist *and* is it a folder / a file.
+- **`os.listdir(folder)`** returns the **names** only (not full paths, and in no guaranteed order); **`os.path.join(folder, name)`** builds the path with the right separator for the operating system (`/` on Mac/Linux, `\` on Windows).
+- **`and` short-circuits**: `os.path.isfile(...)` is only evaluated if `Is_Txt(...)` is already True.
+- **Search pattern:** `while i < len(L) and not found` stops at the first match (no wasted iterations, no `break`).
+
 ### 2.9 `Line_Of_Document(...)` — build one line of the report
 ```python
-def Line_Of_Document(file_name, d_votes, doc_category, d_frequencies):
-    l_parts = []
-    for category in d_votes:
-        l_parts.append(category + ":" + str(d_votes[category][1]) + "%")
-    line = file_name + ": " + doc_category + "(" + ", ".join(l_parts) + ")"
-    if doc_category != "UNKNOWN":
-        l_counts = []
-        l_names = []
-        for keyword in d_frequencies[doc_category]:
-            l_names.append(keyword)
-        l_names.sort()
-        for keyword in l_names:
-            l_counts.append(keyword + ":" + str(d_frequencies[doc_category][keyword]))
-        line = line + ": " + ", ".join(l_counts)
-    return line
+ 1 │ def Line_Of_Document(file_name, d_votes, doc_category, d_frequencies):
+ 2 │     l_parts = []
+ 3 │     for category in d_votes:
+ 4 │         l_parts.append(category + ":" + str(d_votes[category][1]) + "%")
+ 5 │     line = file_name + ": " + doc_category + "(" + ", ".join(l_parts) + ")"
+ 6 │     if doc_category != "UNKNOWN":
+ 7 │         l_counts = []
+ 8 │         l_names = []
+ 9 │         for keyword in d_frequencies[doc_category]:
+10 │             l_names.append(keyword)
+11 │         l_names.sort()
+12 │         for keyword in l_names:
+13 │             l_counts.append(keyword + ":" + str(d_frequencies[doc_category][keyword]))
+14 │         line = line + ": " + ", ".join(l_counts)
+15 │     return line
 ```
 **Plain words:**
 1. Make pieces like `"space:75%"` for every topic (`d_votes[category][1]` is the second item of the tuple: the rounded percentage).
 2. Glue them: `a1.txt: space(space:75%, football:25%)`.
 3. If the article has a topic, also add its keywords in alphabetical order with their counts: `: nasa:2, orbit:1, planet:0`.
 4. Give the finished line back.
+
+
+**Technical notes (if they dig):**
+- **`str(number)`** converts a number to text so it can be concatenated with `+` (`"a" + 5` raises `TypeError`).
+- **`", ".join(list_of_strings)`** glues the strings with `", "` between them; every element must already be a string.
+- **`l_names.sort()`** sorts the list **in place** and returns `None`; used here because sets have no order and the output must be the same on every run.
+- **`d_votes[category][1]`**: first `[category]` picks the tuple from the dictionary, then `[1]` picks its second element (indexing a tuple, like a list).
 
 ### 2.10 Ex. 6 the main program
 Everything under `if __name__ == "__main__":` runs when you start the program. (That line means "only when this file is run directly". If the professor's checker *imports* our file to test the functions one by one, the main doesn't start by itself.)
@@ -464,6 +522,15 @@ Everything under `if __name__ == "__main__":` runs when you start the program. (
 
 **What `else:` is for (your question):** In the main's article loop: `try` read + count + decide; `except` print a message if the file couldn't be read; `else` (only if nothing went wrong) write its line and count it in the statistics. Without it, a failed file would be written or counted without ever being classified.
 
+**Technical notes (if they dig):**
+- **`if __name__ == "__main__":`** — Python sets the hidden variable `__name__` to `"__main__"` when the file is run directly, and to the module's name when it is **imported**; the main only runs in the first case.
+- **`input(...)` always returns a string**, even if the user types a number.
+- **Validation loop:** `while len(l_categories) == 0:` keeps asking until the function returns at least one category; inside, `try` / `except FileNotFoundError` turns the raised error into a message instead of a crash.
+- **`open(name, "w", encoding="utf-8")`** creates the file or **erases** it if it exists (mode `"w"` truncates); `out.write(text)` writes text only, so numbers need `str()` and each line needs `"\n"`.
+- **`sorted(os.listdir(folder_name))`** returns a new sorted list, so the output order is the same on every computer.
+- **`try` / `except` / `else`:** the `else` block runs only if the `try` block raised nothing, so only successfully read articles are written and counted.
+- **`"{0:.2f}".format(x)`**: `{0}` = the first argument of `format`, `:.2f` = fixed-point with 2 decimals (`12.5` → `"12.50"`).
+- **Top 10:** `del l_names[pos]` removes the element at position `pos`; `while k < 10 and len(l_names) > 0` also stops if there are fewer than 10 keywords. Strict `>` keeps the first maximum, so ties come out alphabetically.
 
 # 3. The script, slide by slide
 
