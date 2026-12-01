@@ -542,78 +542,99 @@ Everything under `if __name__ == "__main__":` runs when you start the program. (
 
 # 3. The script, slide by slide
 
-## 3.A YOUR PART — the 5–6 minute script (use this one)
+## 3.A THE SCRIPT — following the main, branching into each function (use this one)
 
-*Timing: slide 2 ≈ 1 min 20 s · slide 3 ≈ 1 min 30 s · slide 6 ≈ 1 min 45 s · slide 7 ≈ 1 min 15 s → **about 5 min 50 s** at a calm pace. If you're running long, drop the sentences in [square brackets]. Point at the code on the slide while you speak.*
+*The talk follows the program the way it runs: we walk down the **main**, and every time the main calls a function, we step into that function, explain it, and come back. Timing: Sebastián ≈ 5 min 40 s (slides 2, 3, 6, 7), Júlia ≈ 3 min 30 s (slides 4, 5, 8, 9). Sentences in [square brackets] can be dropped if you run long. Under each of Sebastián's slides: **what it means**, in plain words.*
 
-Each paragraph is followed by **what it means**, in plain words, so you understand what you're saying.
+### Slide 1 — cover (together, ≈ 30 s)
 
-### Slide 2 — reading the keywords (≈ 1 min 20 s)
+> **Júlia:** "Good morning. We're Júlia and Sebastián, and this is our Project 1, Document Classification."
+> **Sebastián:** "It's a program that reads news articles and decides each one's topic by counting the keywords of every topic. We'll explain it the way it runs: we follow the main program from top to bottom, and each time it calls a function, we stop and explain that function. I'll start with the input files and reading the articles, Júlia will explain counting and deciding, I'll finish the main and show the results, and Júlia will close with alternative data structures."
 
-> "When the program starts, it calls `DocClass_Welcome`, which just prints the introduction the statement asks for.
-> Then `Read_Categories_Keywords` reads the keywords file. Every line of that file has a topic, a colon, and the topic's keywords — for example `space: nasa orbit planet`.
-> So we read the file, go through it line by line, and cut each line at the colon. The part before the colon is the topic name; the part after it is the list of keywords. [Lines without a colon, or without a name, are skipped, so empty lines don't break anything.]
-> We put everything in lowercase, so 'NASA' and 'nasa' count as the same word.
-> The topic name goes into one list, `l_categories`, and its keywords go into a second list, `l_keywords`, but stored as a **set**. A set removes repeated keywords, and checking whether a word is in a set is instant, which matters because later we check every word of every article.
-> We add the name and its set at the same moment, so position 0 of both lists is the same topic, position 1 too, and so on. That's why we call them **parallel lists**."
+### Slide 2 — main steps 1–4 → `Read_Categories_Keywords` (Sebastián, ≈ 1 min 30 s)
 
-**What it means:**
-- *"calls `DocClass_Welcome`"* = the first thing the main does is run the function that prints the welcome text.
-- *"cut each line at the colon"* = `line.split(":")` turns `"space: nasa orbit"` into `["space", " nasa orbit"]`.
-- *"a set"* = a collection with no repeats; `"nasa" in the_set` is answered instantly (no scanning one by one).
-- *"parallel lists"* = two lists where the same position belongs together: `l_categories[0]` = `'football'`, `l_keywords[0]` = football's keyword set.
-
-### Slide 3 — reading the articles (≈ 1 min 30 s)
-
-> "Both the keywords file and the articles are opened by one helper function, `Read_Text_File`.
-> We needed it because four of the forty articles are not saved as UTF-8 — they're saved in an older format called Windows-1252. Opening them as UTF-8 crashes with a `UnicodeDecodeError`.
-> So the helper first tries UTF-8; if reading fails with that error, it closes the file and opens it again as Windows-1252. [We try UTF-8 first because Windows-1252 accepts almost any bytes, so it would never fail and we would never notice a wrong reading.] If the file can't be opened at all, it raises `FileNotFoundError`, as the statement's model does.
-> Then `Document_Reader` turns the article into a list of words. It goes through the text **character by character**: letters and digits are kept, in lowercase, and any other character — a comma, an apostrophe, a dash, a line break — becomes a space.
-> Finally, `split()` cuts the text at the spaces and gives us the words in their original order. For example, 'NASA-team couldn't' becomes nasa, team, couldn, t — exactly as the statement's example shows.
-> Now Júlia will explain how we count the keywords."
+> "The main starts by calling `DocClass_Welcome`, which just prints the introduction the statement gives us.
+> Its second step is to ask for the keywords file. It keeps asking until the file exists and has topics in it. To read it, the main calls our first function: `Read_Categories_Keywords`.
+> **Inside this function:** every line of the keywords file has a topic, a colon, and its keywords — like `space: nasa orbit planet`. We cut each line at the colon. The name before it goes, in lowercase, into a list called `l_categories`. The words after it go into a second list, `l_keywords`, as a **set**: a set removes repeated words, and checking if a word is in it is instant, which matters because later we check every word of every article. We add the name and its set at the same moment, so position 0 of both lists is the same topic. These are **parallel lists**. [If the file doesn't exist, the function raises `FileNotFoundError`, and the main catches it, prints an error and asks again.]
+> **Back in the main**, the next step asks for the folder of articles, and again keeps asking until the folder exists and has at least one text file. That check is a small helper, `Folder_Has_Txt`: it searches the folder with a `while` loop and stops at the first `.txt` file it finds."
 
 **What it means:**
-- *"helper function"* = a function we added ourselves (the statement doesn't ask for it) so the two-encoding trick is written once and used by both readers.
-- *"UTF-8 / Windows-1252"* = two different "code books" for turning the bytes on the disk into letters. The same bytes mean different letters in each book; UTF-8 refuses bytes that are invalid in its book, which is the error we catch.
-- *"raises `FileNotFoundError`"* = it sends that error up to whoever called it; the main catches it and asks for the file again.
-- *"character by character"* = `for c in text:` — `c` is one character each turn; `c.isalnum()` is True for letters and digits.
-- *"split()"* = cuts at any amount of spaces, so several spaces in a row don't produce empty words.
+- *"keeps asking until…"* = a validation `while`: ask → check → if wrong, print the error and ask again.
+- *"calls our first function"* = the main runs `l_categories, l_keywords = Read_Categories_Keywords(keywords_file)` and receives the two lists back.
+- *"cut each line at the colon"* = `line.split(":")`: `"space: nasa orbit"` → `["space", " nasa orbit"]`.
+- *"set"* = a collection without repeats; `"nasa" in the_set` is answered instantly.
+- *"parallel lists"* = `l_categories[0]` = `'football'` and `l_keywords[0]` = football's set; the same position belongs together.
+- *"raises … the main catches it"* = the error travels up to the main's `try` / `except FileNotFoundError`, which prints the message instead of crashing.
+- *"stops at the first `.txt`"* = `while i < len(l_files) and not found:` — the course's search pattern with a flag.
 
-### Slide 6 — the main program (≈ 1 min 45 s)
+### Slide 3 — the main's loop → `Document_Reader` (+ `Read_Text_File`) (Sebastián, ≈ 1 min 30 s)
 
-> "Thanks, Júlia. The main program follows the statement's steps.
-> First it asks for the keywords file, and keeps asking until the file exists and actually contains topics. Then it asks for the folder, and keeps asking until it exists and has at least one text file.
-> Next, it goes through **every file in the folder, in alphabetical order**. We sort the list of names because `os.listdir` gives them in an order that depends on the computer, and we want the same report everywhere.
-> For each name, it builds the full path with `os.path.join`, which the statement makes mandatory, so the path works on Windows and on Mac.
-> If the file is a text file, it goes through the three exercises: `Document_Reader` gives the words, `Count_Frequencies` counts the keywords, and `Classify_Doc` decides the topic. Then `Line_Of_Document` turns those results into one line of text, and we write it in the classification file. [If an article can't be read, we print an error and skip it, so it isn't counted.]
-> If it's not a text file, we write the 'Attention' line instead.
-> While doing this, we keep counters: how many articles each topic gets, and how many times each keyword appears in the whole folder.
-> At the end we write the statistics file: each topic's share of the articles, with two decimals, and the ten most frequent keywords. To find them, we take the largest count, write it, remove it, and repeat ten times; if two keywords tie, the alphabetical one goes first."
-
-**What it means:**
-- *"keeps asking until…"* = a validation `while` loop: ask, check, and if it's wrong print the error and ask again.
-- *"every file in the folder, in alphabetical order"* = this line: `for file_name in sorted(os.listdir(folder_name)):` — `os.listdir` gives the names of everything in the folder (`news_01.txt`, `photo_moon_darkside.png`, …) in no guaranteed order; `sorted(...)` returns them A→Z; the `for` takes them one at a time. That's all "processes each file alphabetically" means: the files are handled in the order news_01, news_02, … news_40, then the non-txt ones by name.
-- *"builds the full path with `os.path.join`"* = `os.path.join("docsNews2026", "news_01.txt")` → `"docsNews2026/news_01.txt"` (with `\` on Windows). Without the folder in front, Python would look for `news_01.txt` in the wrong place.
-- *"goes through the three exercises"* = the pipeline for one article: file → words (Ex. 3) → keyword counts (Ex. 4) → topic + percentages (Ex. 5).
-- *"`Line_Of_Document` turns those results into one line"* = it takes the file name, the percentages (`d_votes`), the topic and the counts, and **builds the text** `news_01.txt: music(football:0%, …, music:100%, aviation:0%): album:0, …, song:2, songs:0`. The main then writes that text into the classification file with `out.write(... + "\n")`. It doesn't classify anything — it only formats the result as text.
-- *"keep counters"* = `d_category_docs['music'] += 1` after each article; `d_keyword_totals['space'] += …` for the keywords.
-- *"take the largest, write it, remove it, ten times"* = the top 10 uses two parallel lists (names A→Z and their totals); each round finds the position of the maximum, writes it and deletes it from both lists. Strict `>` keeps the first one on a tie, and the first is the alphabetical one.
-
-### Slide 7 — results (≈ 1 min 15 s)
-
-> "This is a real line from our output, for news_01.
-> It gives the file name, the label — music — then every topic's share in the order of the keywords file, and finally the counts of each music keyword.
-> 'Song' appears twice and 'singer' once, and no other topic's keywords appear, so music has 3 of the 3 hits: 100 %, more than half, so it's music.
-> Over the whole folder, 40 text files were classified. Two of them, news_06 and news_30, are UNKNOWN, because they contain none of the keywords at all. The two non-text files, a Word document and a picture, got the Attention line.
-> The most frequent keyword overall is 'space', with 73 hits.
-> We also tested the special cases: a file name that doesn't exist, which asks again, and an exact 50/50 tie, which stays UNKNOWN, because a topic needs more than half.
-> Júlia will finish with the alternative data structures."
+> "Now the main does the real work. It goes through **every file of the folder in alphabetical order** — we sort the names so the report comes out in the same order on every computer. For each one, it builds the full path with `os.path.join`, which the statement makes mandatory.
+> If the file is a text file, the main sends it through three functions, one after another. The first one is `Document_Reader`, which turns the article into a list of words.
+> **Inside `Document_Reader`:** first it needs the text, and that's where our helper `Read_Text_File` comes in. Four of the forty articles are not saved as UTF-8 but in an older format, Windows-1252, and reading them as UTF-8 crashes. So the helper tries UTF-8 first, and if that fails with a `UnicodeDecodeError`, it opens the file again as Windows-1252. [We try UTF-8 first because Windows-1252 accepts almost any bytes, so it would never fail and we'd never notice a wrong reading.]
+> With the text, `Document_Reader` goes **character by character**: letters and digits are kept, in lowercase, and anything else — a comma, an apostrophe, a dash — becomes a space. Then `split()` cuts at the spaces and gives the words in their original order. For example, 'NASA-team couldn't' becomes nasa, team, couldn, t, just like the statement's example.
+> **Back in the main**, those words go to the second function, and Júlia will explain it."
 
 **What it means:**
-- *"every topic's share"* = the `(… %)` part, built from `d_votes` (each topic's rounded share).
-- *"3 of the 3 hits"* = keyword hits only: of all keyword matches in the article, all 3 are music keywords → 3 × 100 / 3 = 100 %.
-- *"UNKNOWN because they contain none of the keywords"* = 0 hits → every share is 0 % → nobody passes 50 % → the label stays UNKNOWN.
-- *"exact 50/50 tie stays UNKNOWN"* = the rule is strictly **more than** 50 (`> 50`), and 50 is not more than 50.
+- *"every file in alphabetical order"* = `for file_name in sorted(os.listdir(folder_name)):` — `listdir` gives the names in no fixed order, `sorted` puts them A→Z, and the `for` takes them one at a time.
+- *"builds the full path"* = `os.path.join("docsNews2026", "news_01.txt")` → `"docsNews2026/news_01.txt"` (`\` on Windows).
+- *"three functions, one after another"* = the pipeline: words (Ex. 3) → counts (Ex. 4) → topic (Ex. 5).
+- *"UTF-8 / Windows-1252"* = two code books for turning the bytes on the disk into letters; UTF-8 refuses bytes that are invalid in its book, and that's the error we catch.
+- *"character by character"* = `for c in text:`; `c.isalnum()` is True for a letter or a digit.
+- *"split()"* = cuts at any amount of spaces, so double spaces don't create empty words.
+
+### Slide 4 — → `Count_Frequencies` (Júlia, ≈ 1 min)
+
+> "Thanks. The second function the main calls is `Count_Frequencies`. It receives the article's words and the two lists of topics and keywords, and counts how many times each keyword appears.
+> First it builds a box for every topic, and inside it a counter for every keyword of that topic, all starting at zero — so a keyword that never appears still shows zero, and adding one later never fails.
+> Then it goes through the words of the article once: if a word is in a topic's keyword set, it adds one to that keyword's counter. Only whole words count, so 'teams' is not 'team'.
+> The result is a dictionary of dictionaries: first the topic, then the keyword, then the count — for news_01, music → song → 2. Back in the main, this goes to the third function."
+
+### Slide 5 — → `Classify_Doc` (Júlia, ≈ 1 min)
+
+> "The third function is `Classify_Doc`, which decides the topic. First it adds up each topic's hits and the total of all hits. Then it works out each topic's share: its hits times 100 divided by the total. If there are no hits at all, every share is zero, so we never divide by zero.
+> For each topic it stores the hits and the **rounded** share in a tuple, in `d_votes`. But it decides with the **exact** share: a topic wins only if it has strictly more than 50 % of the hits. Since the shares add up to 100, only one topic can pass 50 %. If none does, the article is UNKNOWN.
+> It returns `d_votes` and the topic to the main. Sebastián will show what the main does with them."
+
+### Slide 6 — back in the main → `Line_Of_Document`, counters, statistics (Sebastián, ≈ 1 min 40 s)
+
+> "Thanks, Júlia. **Back in the main**, we now have the results of one article: its topic, the shares in `d_votes`, and the keyword counts.
+> The main passes them to one more helper, `Line_Of_Document`. **Inside it:** it doesn't decide anything — it only builds the line of text the statement asks for: the file name, the topic, every topic's share in brackets, and, unless the article is UNKNOWN, the winning topic's keywords in alphabetical order with their counts. It collects the pieces in lists, so it can sort the keywords and join the pieces with commas.
+> **Back in the main**, that line is written into the classification file. [The reading, counting and deciding are inside a `try`, and the line is written in its `else`, so an article that couldn't be read is never written or counted.] Files that are not text files get the 'Attention' line instead.
+> After each article, the main also updates its counters: one more article for that topic, and each keyword's hits added to the folder's total.
+> When every file is done, the main writes the statistics file: each topic's percentage of the articles, with two decimals, and the ten most frequent keywords. For the top ten, it takes the biggest count, writes it, removes it, and repeats ten times; on a tie, the alphabetical one goes first."
+
+**What it means:**
+- *"passes them to `Line_Of_Document`"* = `out.write(Line_Of_Document(file_name, d_votes, doc_category, d_frequencies) + "\n")`.
+- *"only builds the line"* = from `{'music': (3, 100), …}` it builds `news_01.txt: music(football:0%, …, music:100%, …): album:0, …, singer:1, song:2, songs:0`.
+- *"collects the pieces in lists"* = a list can grow (`append`), be sorted (`.sort()` — a set or dictionary can't), and be joined (`", ".join(...)` puts commas only between the pieces).
+- *"`try` … `else`"* = the `else` runs only if nothing went wrong in the `try`.
+- *"updates its counters"* = `d_category_docs[doc_category] += 1` and `d_keyword_totals[keyword] += …` — dictionaries, because we find each counter by its name.
+- *"two decimals"* = `"{0:.2f}".format(percentage)` → `15.00`.
+- *"biggest, write, remove, ten times"* = two parallel lists (names A→Z and their totals); find the position of the maximum with a strict `>`, write it, `del` it from both lists.
+
+### Slide 7 — results (Sebastián, ≈ 1 min)
+
+> "This is a real line from our output, for news_01. It gives the label — music — then every topic's share in the order of the keywords file, and the counts of the music keywords. 'Song' appears twice and 'singer' once, and no other topic's keywords appear, so music has 3 of the 3 hits: 100 %, more than half.
+> Over the whole folder, 40 text files were classified. Two, news_06 and news_30, are UNKNOWN because they contain none of the keywords at all; the Word document and the picture got the Attention line. The most frequent keyword is 'space', with 73 hits.
+> We also tested the special cases: a file that doesn't exist, which asks again, and an exact 50/50 tie, which stays UNKNOWN. Júlia will finish with the alternatives."
+
+**What it means:**
+- *"3 of the 3 hits"* = of all keyword matches in the article, 3 are music → 3 × 100 / 3 = 100 %.
+- *"UNKNOWN because none of the keywords"* = 0 hits → every share is 0 → nobody passes 50 %.
+- *"50/50 tie stays UNKNOWN"* = the rule is strictly **more than** 50, and 50 is not more than 50.
+
+### Slide 8 — a list of lists instead (Júlia, ≈ 50 s)
+
+> "The statement asks us to propose other data structures. Instead of a dictionary of dictionaries, we could store the counts in a list of lists: one row per topic, one position per keyword, so `freq[i][j]` is keyword j of topic i. Getting a number by position is direct, but the numbers carry no names, so the topic and keyword lists must stay in exactly the same order as the counts. The dictionary keeps the names next to the numbers."
+
+### Slide 9 — other options (Júlia, ≈ 1 min)
+
+> "Five more. Keyword lists instead of sets keep the file's order, but checking a word means scanning, and words can repeat. One dictionary from each topic to its set would replace our two parallel lists, so they could never get out of step — that's the change we'd try first. A list of (topic, keyword, count) tuples is easy to sort but slow to search. Two lists for counts and shares would need to stay aligned. And a dictionary of word counts would count fast but lose the word order. Thank you — we're happy to take questions."
+
+---
+
+**The route in one line (both of you should know it):** main → `DocClass_Welcome` → `Read_Categories_Keywords` (uses `Read_Text_File`) → `Folder_Has_Txt` (uses `Is_Txt`) → for each file A→Z: `Document_Reader` (uses `Read_Text_File`) → `Count_Frequencies` → `Classify_Doc` → `Line_Of_Document` → write the line + update counters → statistics + top 10.
 
 ---
 
