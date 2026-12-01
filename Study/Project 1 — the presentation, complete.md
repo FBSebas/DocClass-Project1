@@ -210,13 +210,13 @@ For each piece: what it's for → the code → line by line in plain words → t
 13 │     return text
 ```
 **Line by line:**
-- **Line 1** — Define a function called `Read_Text_File` that receives the name of a file.
-- **Lines 2–3** — Try to open the file for reading, as UTF-8.
-- **Lines 4–5** — If it couldn't even be opened (it doesn't exist), raise the "file not found" error so the main program knows.
-- **Lines 6–7** — Try to read all its text.
+- **Line 1** — Define a function called `Read_Text_File` that receives the name of a file. *Why this way:* written once and called by both Ex. 2 and Ex. 3, instead of repeating the same code twice (the statement allows extra functions).
+- **Lines 2–3** — Try to open the file for reading, as UTF-8. *Why this way:* the encoding is always given because the statement's hints say so (otherwise Python uses the computer's default, which differs between Windows and Mac). UTF-8 goes first because 36 of the 40 files use it, and because Windows-1252 accepts almost any bytes, so trying it first would never fail and would produce wrong letters.
+- **Lines 4–5** — If it couldn't even be opened (it doesn't exist), raise the "file not found" error so the main program knows. *Why this way:* this is the statement's own model (p. 7). The bare `except` turns any opening problem (missing file, a folder, no permission) into the one error the main catches.
+- **Lines 6–7** — Try to read all its text. *Why this way:* a separate `try`, because the encoding error happens when reading, not when opening.
 - **Line 8** — If reading fails because the letters aren't UTF-8…
-- **Lines 9–11** — …close it, open it again as Windows-1252, and read it again.
-- **Line 12** — Close the file.
+- **Lines 9–11** — …close it, open it again as Windows-1252, and read it again. *Why this way:* the first attempt is closed before reopening, so no file is left open.
+- **Line 12** — Close the file. *Why this way:* files are always closed: the course rule, and it frees the file for the system.
 - **Line 13** — Give the text back.
 
 **Words:** `def` (define a function) · `filename` (parameter: the name received) · `try`/`except` (try, and what to do if it fails) · `open(…, "r", encoding=…)` (open for reading with that letter table) · `raise` (create an error on purpose) · `FileNotFoundError` (the "no such file" error) · `f.read()` (all the text) · `UnicodeDecodeError` (the "these bytes aren't valid in this encoding" error) · `f.close()` · `return`.
@@ -266,15 +266,15 @@ For each piece: what it's for → the code → line by line in plain words → t
 **Line by line** (with the line `space: nasa orbit planet`):
 - **Line 1** — Define the function; it receives the file's name.
 - **Lines 2–3** — Two empty lists: one for the topic names, one for their word groups.
-- **Line 4** — Get the whole file as text (with our helper from D.1).
-- **Line 5** — Cut the text into lines and go through them one by one.
-- **Line 6** — Only lines with a colon are topic lines (an empty line is skipped).
-- **Line 7** — Cut the line at the colon: `['space', ' nasa orbit planet']`.
-- **Line 8** — The part before the colon, without spaces: `['space']`.
+- **Line 4** — Get the whole file as text (with our helper from D.1). *Why this way:* through our helper, so the keywords file gets the same two-encoding protection as the articles.
+- **Line 5** — Cut the text into lines and go through them one by one. *Why this way:* `split("\n")` is a course tool; we avoided tools not in the slides (like `strip`).
+- **Line 6** — Only lines with a colon are topic lines (an empty line is skipped). *Why this way:* empty or broken lines are skipped instead of crashing the program.
+- **Line 7** — Cut the line at the colon: `['space', ' nasa orbit planet']`. *Why this way:* `split(":")` is enough because keywords never contain a colon.
+- **Line 8** — The part before the colon, without spaces: `['space']`. *Why this way:* `split()` also removes any spaces around the name, without needing `strip` (not in the slides).
 - **Line 9** — Only if there really is a name there…
-- **Line 10** — …add the name, in lowercase, to the topics list.
-- **Line 11** — …and add the words after the colon, lowercase, cut at the spaces, **as a set**: `{'nasa', 'orbit', 'planet'}`.
-- **Line 12** — Give back both lists.
+- **Line 10** — …add the name, in lowercase, to the topics list. *Why this way:* lowercase, so the keywords match the article words, which are lowercased too (the statement makes the program case-insensitive).
+- **Line 11** — …and add the words after the colon, lowercase, cut at the spaces, **as a set**: `{'nasa', 'orbit', 'planet'}`. *Why this way:* a set, because the statement asks for a "list of sets", because checking a word in a set is fast, and because it removes repeated keywords. `split()` with no argument handles the statement's "one or more blank spaces" and spaces at the end of a line.
+- **Line 12** — Give back both lists. *Why this way:* the statement's two outputs, in the statement's order.
 
 **Why the two lists match:** the name and its set are added at the same moment, so position 0 of both lists is space, position 1 is football, and so on. Two lists that match position by position are called **parallel lists**.
 
@@ -305,12 +305,12 @@ For each piece: what it's for → the code → line by line in plain words → t
 ```
 **Line by line:**
 - **Line 1** — Define the function; it receives the article's file name.
-- **Line 2** — Get all its text.
+- **Line 2** — Get all its text. *Why this way:* the same helper, so the four Windows-1252 articles are read correctly.
 - **Line 3** — Start an empty string we'll build letter by letter.
-- **Line 4** — Go through the text one character at a time.
-- **Lines 5–6** — If it's a letter or a digit, add it in lowercase.
-- **Lines 7–8** — Anything else (space, comma, hyphen, apostrophe…) becomes a space.
-- **Line 9** — Cut the clean text at the spaces into a list of words.
+- **Line 4** — Go through the text one character at a time. *Why this way:* character by character, because the statement defines a word by its characters (letters and digits).
+- **Lines 5–6** — If it's a letter or a digit, add it in lowercase. *Why this way:* `isalnum()` is the statement's own hint; deciding what a word **is** is safer than listing separators, since the statement's list of separators ends with "etc.". `.lower()` because the statement says NASA = nasa.
+- **Lines 7–8** — Anything else (space, comma, hyphen, apostrophe…) becomes a space. *Why this way:* a space, not nothing, so `NASA-team` becomes two words (`nasa`, `team`) as in the statement's example.
+- **Line 9** — Cut the clean text at the spaces into a list of words. *Why this way:* `split()` with no argument, so several separators in a row don't create empty words.
 - **Line 10** — Give the list back.
 
 **Example:** `NASA-team couldn't` → `nasa team couldn t` → `['nasa', 'team', 'couldn', 't']` (exactly the statement's own example).
@@ -345,12 +345,12 @@ For each piece: what it's for → the code → line by line in plain words → t
 **Line by line:**
 - **Line 1** — Define the function; it receives the article's words, the topic names and their keyword sets.
 - **Line 2** — An empty dictionary for the results.
-- **Line 3** — For each topic position i (0, 1, 2…)…
+- **Line 3** — For each topic position i (0, 1, 2…)… *Why this way:* by position (`range(len(...))`), because the two lists are parallel: topic i goes with keyword set i.
 - **Line 4** — …create an empty inner dictionary for that topic…
-- **Lines 5–6** — …and put every keyword of that topic in it with the count 0.
-- **Line 7** — Then go through every word of the article.
+- **Lines 5–6** — …and put every keyword of that topic in it with the count 0. *Why this way:* every counter at 0 first: the statement wants 0 for keywords that don't appear, and `+= 1` on a missing key would raise `KeyError`.
+- **Line 7** — Then go through every word of the article. *Why this way:* one pass over the words; counting each keyword separately with `.count` would scan the article 60 times.
 - **Line 8** — For each topic position i…
-- **Line 9** — …if the word is one of that topic's keywords…
+- **Line 9** — …if the word is one of that topic's keywords… *Why this way:* `in` on a set, which is fast, and only whole words match ("teams" is not "team").
 - **Line 10** — …add 1 to that keyword's count in that topic.
 - **Line 11** — Give the dictionary back.
 
@@ -412,18 +412,18 @@ For each piece: what it's for → the code → line by line in plain words → t
 ```
 **Line by line:**
 - **Line 1** — Define the function; it receives the counts from Ex. 4.
-- **Lines 2–3** — A dictionary for each topic's total, and a counter for all the hits together.
+- **Lines 2–3** — A dictionary for each topic's total, and a counter for all the hits together. *Why this way:* two accumulators, the course's counting pattern.
 - **Line 4** — For each topic…
 - **Lines 5–7** — …add up the counts of all its keywords…
 - **Line 8** — …store that topic's total…
 - **Line 9** — …and add it to the grand total.
 - **Line 10** — A dictionary for the results ("votes").
-- **Line 11** — Start by assuming the answer is UNKNOWN.
+- **Line 11** — Start by assuming the answer is UNKNOWN. *Why this way:* UNKNOWN is the default, so it only changes if a topic really wins.
 - **Line 12** — For each topic again…
-- **Lines 13–14** — …if there was at least one hit, its percentage = its total × 100 / grand total…
-- **Lines 15–16** — …otherwise 0 (we can't divide by zero).
-- **Line 17** — Store the pair (total, rounded percentage).
-- **Lines 18–19** — If the **exact** percentage is more than 50, that topic is the answer.
+- **Lines 13–14** — …if there was at least one hit, its percentage = its total × 100 / grand total… *Why this way:* only divide when there was at least one hit: the statement asks us to avoid division by zero.
+- **Lines 15–16** — …otherwise 0 (we can't divide by zero). *Why this way:* no hits means every share is 0, as the statement says.
+- **Line 17** — Store the pair (total, rounded percentage). *Why this way:* the tuple stores the rounded share, because the statement asks for two integers.
+- **Lines 18–19** — If the **exact** percentage is more than 50, that topic is the answer. *Why this way:* the decision uses the exact share with a strict `>`, because the statement says to compare before rounding (50.4 % rounds to 50 but must win, and exactly 50 % must not).
 - **Line 20** — Give back the votes and the topic.
 
 **Two details worth explaining:**
@@ -448,6 +448,8 @@ For each piece: what it's for → the code → line by line in plain words → t
 **Plain words:** take the last 4 characters of the name (`"news_01.txt"[-4:]` is `".txt"`), lowercase them, and answer True if they are `.txt`. You know `[-4:]` from slicing.
 
 
+**Why this way:** a slice `[-4:]` instead of `endswith`, to use only course tools; `.lower()` so `NEWS.TXT` also counts.
+
 **Technical notes (if they dig):**
 - **`file_name[-4:]`** is a slice with a negative start: the last 4 characters. If the name is shorter than 4 characters, it simply returns the whole name (no error).
 - **`==` returns a boolean** (True/False), so the function can `return` the comparison directly, without an `if`.
@@ -468,6 +470,8 @@ For each piece: what it's for → the code → line by line in plain words → t
 ```
 **Plain words:** if the folder exists, get its list of names and look through them one by one, **stopping as soon as one is a real `.txt` file**. That's the search pattern you learned with lists (`while i < len(L) and not found`). Answer True or False.
 
+
+**Why this way:** a `while … and not found` search, the course pattern, which stops at the first text file instead of checking every name (the professor penalises unnecessary operations).
 
 **Technical notes (if they dig):**
 - **`os.path.isdir(x)` / `os.path.isfile(x)`** return booleans: does `x` exist *and* is it a folder / a file.
@@ -500,6 +504,8 @@ For each piece: what it's for → the code → line by line in plain words → t
 4. Give the finished line back.
 
 
+**Why this way:** a separate helper keeps the main short; the keywords are sorted because sets have no order and the output must be the same on every run (the statement's example is alphabetical); UNKNOWN lines get no keyword counts because the statement says "unless the category is UNKNOWN".
+
 **Technical notes (if they dig):**
 - **`str(number)`** converts a number to text so it can be concatenated with `+` (`"a" + 5` raises `TypeError`).
 - **`", ".join(list_of_strings)`** glues the strings with `", "` between them; every element must already be a string.
@@ -521,6 +527,8 @@ Everything under `if __name__ == "__main__":` runs when you start the program. (
 **The top 10, in plain words:** put all the keywords in alphabetical order with their totals next to them. Ten times: find the biggest total, write it, and remove it, so the next turn finds the next biggest. If two have the same total, the one that comes first alphabetically wins.
 
 **What `else:` is for (your question):** In the main's article loop: `try` read + count + decide; `except` print a message if the file couldn't be read; `else` (only if nothing went wrong) write its line and count it in the statistics. Without it, a failed file would be written or counted without ever being classified.
+
+**Why this way:** validation `while` loops, because the statement says to ask again until the input is valid · `sorted(os.listdir(...))`, so the output order is the same on every computer · `os.path.join`, because the statement makes it mandatory (right separator on every system) · `try`/`except`/`else`, so only articles that were read are written and counted · `"w"` mode, because the reports must be rewritten on each run · `"{0:.2f}".format`, because the statement asks for always two decimals · the top 10 with the running maximum, so it uses only course tools and ties come out alphabetically.
 
 **Technical notes (if they dig):**
 - **`if __name__ == "__main__":`** — Python sets the hidden variable `__name__` to `"__main__"` when the file is run directly, and to the module's name when it is **imported**; the main only runs in the first case.
