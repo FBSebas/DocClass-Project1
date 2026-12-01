@@ -1,6 +1,6 @@
 # Project 1 — the presentation, complete
 
-**Order:** 1. The project explained from zero · 2. Your code, line by line · 3. The script, slide by slide · 4. Questions and answers · 5. If they dig deeper.
+**Order:** 1. The project explained from zero · 2. Your code, line by line · 3. The script, slide by slide · 4. Questions and answers · 5. If they dig deeper · 6. Alternatives for every part of the code.
 **Who speaks:** slide 1 together · **you 2–3** · Júlia 4–5 · **you 6–7** · Júlia 8–9. The one-page cheat sheet is a separate PDF.
 
 # 1. The project explained from zero
@@ -700,3 +700,425 @@ Why `join` is mandatory: `listdir` gives only the name; to open it you need the 
 - 40 txt files: football 15.00 %, space 12.50 %, health 15.00 %, weather 15.00 %, elections 15.00 %, music 12.50 %, aviation 10.00 %, UNKNOWN 5.00 % (news_06 and news_30: **not a single keyword** in 366 and 398 words).
 - Top keyword: `space`, 73 hits; then club 27, flight 23, nasa 20.
 - The `.docx` and `.png` get the "Attention" line.
+
+# 6. Alternatives for every part of the code
+
+*Professors ask: "open the code — what is an alternative to this, and how does it work?" For each part: **your code** (yellow), **a replacement** (blue), how the replacement works, what it gains and costs, and one sentence to say. **Every alternative was run on the professor's 40 articles and gives exactly the same results as your code.** Ones marked "beyond the course" are fine to mention, but say your version uses the course's tools.*
+
+### 6.1 Opening a file: `with` instead of `open` + `close`
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+f = open(filename, "r", encoding="utf-8")
+text = f.read()
+f.close()
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div> *(beyond the course)*
+
+```python
+with open(filename, "r", encoding="utf-8") as f:
+    text = f.read()
+```
+
+**How the alternative works:** `with … as f:` opens the file and keeps it open only for the indented block; when the block ends, Python **closes it automatically**, even if an error happens inside.
+
+| Gain | Cost |
+|---|---|
+| no forgotten `close()`; safer when errors happen | one more syntax to explain; not in the slides |
+
+**Say:** *"An alternative is `with open(...) as f:`, which closes the file automatically at the end of the block; we used open/read/close because that's what the course shows."*
+
+### 6.2 The two encodings: a loop over a list of encodings
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+try:
+    text = f.read()
+except UnicodeDecodeError:
+    f.close()
+    f = open(filename, "r", encoding="windows-1252")
+    text = f.read()
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div> *(beyond the course)*
+
+```python
+for enc in ["utf-8", "windows-1252"]:
+    try:
+        with open(filename, "r", encoding=enc) as f:
+            return f.read()
+    except UnicodeDecodeError:
+        pass                     # try the next encoding
+    except OSError:
+        raise FileNotFoundError
+```
+
+**How the alternative works:** Tries each encoding in the list in order; the first one that reads without error returns the text. `pass` means "do nothing, go on with the loop".
+
+| Gain | Cost |
+|---|---|
+| adding a third encoding = adding one word to the list | `return` inside a loop (this professor prefers one `return` at the end); harder to read |
+
+**Say:** *"We could loop over a list of encodings and return the first that works; with only two, writing them out is clearer."*
+
+### 6.3 Reading the keywords line by line instead of the whole text
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+text = Read_Text_File(filename)
+for line in text.split("\n"):
+    if ":" in line:
+        parts = line.split(":")
+        l_name = parts[0].split()
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+f = open(filename, "r", encoding="utf-8")
+for line in f:                       # a file can be looped line by line
+    line = line.strip()              # remove spaces and the "\n" at both ends
+    if ":" in line:
+        name, words = line.split(":", 1)
+        ...
+f.close()
+```
+
+**How the alternative works:** `for line in f` gives one line at a time (each ending in `"\n"`); `strip()` removes it. `split(":", 1)` cuts only at the **first** colon, and `name, words = …` unpacks the two pieces into two variables.
+
+| Gain | Cost |
+|---|---|
+| reads huge files without loading everything; unpacking names the two pieces | loses our two-encoding helper (it would need its own retry); `strip` and `split(":", 1)` aren't in the slides |
+
+**Say:** *"We could read the file line by line with `for line in f`; we read it whole through our helper so the keywords file gets the same encoding protection as the articles."*
+
+### 6.4 Building the clean text: a list of characters and `join`
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+clean = ""
+for c in text:
+    if c.isalnum():
+        clean = clean + c.lower()
+    else:
+        clean = clean + " "
+l_words = clean.split()
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+chars = []
+for c in text:
+    if c.isalnum():
+        chars.append(c.lower())
+    else:
+        chars.append(" ")
+l_words = "".join(chars).split()
+```
+
+**How the alternative works:** Collects every character in a list, then glues them once with `"".join(...)` (empty glue). Same result. Even shorter with a list comprehension (Lesson 14): `"".join([c if c.isalnum() else " " for c in text.lower()]).split()`.
+
+| Gain | Cost |
+|---|---|
+| faster on very long texts: strings are immutable, so `clean + c` builds a new string every time | two steps instead of one; for 40 short articles the speed difference is invisible |
+
+**Say:** *"Because strings can't be changed, `clean = clean + c` makes a new string each time; collecting characters in a list and joining once is faster on long texts."*
+
+### 6.5 Looping over the categories: `zip` instead of positions
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+for i in range(len(l_categories)):
+    d_frequencies[l_categories[i]] = {}
+    for keyword in l_keywords[i]:
+        d_frequencies[l_categories[i]][keyword] = 0
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+for category, keywords in zip(l_categories, l_keywords):
+    d_frequencies[category] = {}
+    for keyword in keywords:
+        d_frequencies[category][keyword] = 0
+```
+
+**How the alternative works:** `zip(A, B)` walks two lists together and gives a pair `(A[i], B[i])` each turn, which is unpacked into `category, keywords`. No positions needed.
+
+| Gain | Cost |
+|---|---|
+| shorter, no `[i]` everywhere, can't mix up positions | `zip` comes in Lesson 15 (Partial 2); the index version is what Partial 1 teaches |
+
+**Say:** *"With `zip`, we walk the two parallel lists together without positions; we used `range(len(...))` because the two lists must be read at the same position."*
+
+### 6.6 Counting: `list.count` instead of one pass over the words
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+for word in l_words:
+    for i in range(len(l_categories)):
+        if word in l_keywords[i]:
+            d_frequencies[l_categories[i]][word] += 1
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+for i in range(len(l_categories)):
+    d_frequencies[l_categories[i]] = {}
+    for keyword in l_keywords[i]:
+        d_frequencies[l_categories[i]][keyword] = l_words.count(keyword)
+```
+
+**How the alternative works:** `l_words.count(keyword)` returns how many times that keyword is in the list of words. No separate "set to 0" step is needed: a keyword that never appears simply gets 0.
+
+| Gain | Cost |
+|---|---|
+| simpler: one loop instead of two; no `KeyError` risk | slower: it scans the whole word list once **per keyword** (60 keywords × all the words), while ours reads the words once |
+
+**Say:** *"We could count each keyword with `l_words.count(keyword)`; it's simpler but scans the article once per keyword, while ours goes through the words only once."*
+
+### 6.7 Totals: `sum` instead of adding by hand
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+total_occurrences = 0
+for keyword in d_frequencies[category]:
+    total_occurrences += d_frequencies[category][keyword]
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+total_occurrences = sum(d_frequencies[category].values())
+```
+
+**How the alternative works:** `.values()` gives all the counts of the inner dictionary; `sum(...)` adds them.
+
+| Gain | Cost |
+|---|---|
+| one line, no accumulator to initialise | hides the accumulator pattern the course teaches |
+
+**Say:** *"`sum(d.values())` adds all the counts of a dictionary in one line; our loop does the same with an accumulator."*
+
+### 6.8 Is it a .txt? `endswith` instead of slicing
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+return file_name[-4:].lower() == ".txt"
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+return file_name.lower().endswith(".txt")
+```
+
+**How the alternative works:** `endswith(x)` returns True if the string finishes with `x`.
+
+| Gain | Cost |
+|---|---|
+| reads like English; works for endings of any length | not in the slides (we chose course tools only) |
+
+**Say:** *"`file_name.lower().endswith(".txt")` does the same; we used the slice `[-4:]` because slicing is course material."*
+
+### 6.9 Searching the folder: `for` + flag instead of `while`
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+i = 0
+while i < len(l_files) and not found:
+    if Is_Txt(l_files[i]) and os.path.isfile(os.path.join(folder_name, l_files[i])):
+        found = True
+    else:
+        i += 1
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+for name in os.listdir(folder_name):
+    if Is_Txt(name) and os.path.isfile(os.path.join(folder_name, name)):
+        found = True
+```
+
+**How the alternative works:** Goes through every name and sets the flag if one is a text file.
+
+| Gain | Cost |
+|---|---|
+| shorter | it keeps checking after the first `.txt` is found (unnecessary work); this professor asks for searches that stop as soon as the answer is known |
+
+**Say:** *"A `for` loop would also work, but it keeps going after finding the first text file; the `while … and not found` search stops at the first one."*
+
+### 6.10 Building the line: f-strings and `sorted`
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+l_parts.append(category + ":" + str(d_votes[category][1]) + "%")
+...
+l_names.sort()
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+l_parts.append(f"{category}:{d_votes[category][1]}%")
+...
+for keyword in sorted(d_frequencies[doc_category]):
+```
+
+**How the alternative works:** An **f-string** (`f"..."`) puts variables straight into the text inside `{ }`, converting numbers automatically. `sorted(...)` gives the keywords in order without making the list first.
+
+| Gain | Cost |
+|---|---|
+| shorter, no `str()` needed | f-strings aren't in the slides; the course uses `+` with `str()` or `.format` |
+
+**Say:** *"With an f-string, `f"{category}:{share}%"` builds the same text without `str()`; we used `+` and `str()` because that's the course's way."*
+
+### 6.11 Asking again: `while True` + `break` instead of a condition
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+l_categories = []
+while len(l_categories) == 0:
+    keywords_file = input("Enter the name of the keywords file: ")
+    try:
+        ...
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+while True:
+    keywords_file = input("Enter the name of the keywords file: ")
+    try:
+        l_categories, l_keywords = Read_Categories_Keywords(keywords_file)
+    except FileNotFoundError:
+        print("Error: the file does not exist.")
+    else:
+        if len(l_categories) > 0:
+            break                    # leave the loop
+        print("Error: the file contains no data.")
+```
+
+**How the alternative works:** Loops forever until `break` jumps out, which happens only when the file has categories.
+
+| Gain | Cost |
+|---|---|
+| the exit point is explicit | this professor's model answers avoid `break`; our condition-controlled loop is the course style |
+
+**Say:** *"An alternative is `while True` with `break` when the file is valid; we used a condition (`while no categories`) because the course avoids `break`."*
+
+### 6.12 The top 10: sort pairs instead of finding the maximum 10 times
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+k = 0
+while k < 10 and len(l_names) > 0:
+    pos = 0
+    for i in range(1, len(l_counts)):
+        if l_counts[i] > l_counts[pos]:
+            pos = i
+    ...
+    del l_names[pos]
+    del l_counts[pos]
+    k += 1
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div> *(beyond the course)*
+
+```python
+ranking = sorted(d_keyword_totals.items(), key=lambda kv: (-kv[1], kv[0]))
+for keyword, count in ranking[:10]:
+    stats.write(keyword + ": " + str(count) + "\n")
+```
+
+**How the alternative works:** `.items()` gives `(keyword, total)` pairs. `sorted(..., key=...)` orders them by a rule: `lambda kv: (-kv[1], kv[0])` = biggest total first (the minus sign reverses it), then alphabetical for ties. `[:10]` keeps the first ten. Result on the real data: space 73, club 27, flight 23 … covid 11, identical.
+
+| Gain | Cost |
+|---|---|
+| two lines; sorts everything once | `lambda` and `key=` are Lesson 15 material; ours uses only Partial 1 tools (running maximum) |
+
+**Say:** *"We could sort the (keyword, total) pairs by total and take the first ten; we used the running-maximum pattern ten times because it uses only the course's basic tools, and it breaks ties alphabetically the same way."*
+
+### 6.13 Two decimals: f-string, and why not `round`
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+"{0:.2f}".format(percentage)
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+f"{percentage:.2f}"
+```
+
+**How the alternative works:** Same formatting rule (`:.2f` = 2 decimals) inside an f-string. **Not** a valid alternative: `round(percentage, 2)` — `round(15, 2)` gives `15` and `round(12.5, 2)` gives `12.5`: rounding doesn't force two decimals when printed (run).
+
+| Gain | Cost |
+|---|---|
+| shorter | f-strings aren't in the slides |
+
+**Say:** *"`f"{percentage:.2f}"` is equivalent; `round(x, 2)` would not work, because it doesn't force two decimals when the number is printed."*
+
+### 6.14 Building the path: `os.path.join` vs gluing with `/`
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+file_path = os.path.join(folder_name, file_name)
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+file_path = folder_name + "/" + file_name
+```
+
+**How the alternative works:** Glues the folder, a slash and the name. On Mac it gives the same path (`docsNews2026/news_01.txt`, run).
+
+| Gain | Cost |
+|---|---|
+| no `os` needed | hard-codes `/`: wrong separator on Windows (`\`), and the statement makes `os.path.join` **mandatory** |
+
+**Say:** *"Gluing with `/` works on Mac but not reliably on Windows; `os.path.join` uses the right separator on every system, which is why the statement requires it."*
+
+### 6.15 Data structures (slides 8–9, Júlia's part)
+
+<div style="display:inline-block;background:#fff3b0;border:1px solid #e0b400;color:#5c4700;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">IN YOUR CODE</div>
+
+```python
+l_categories = ["space", "football"]
+l_keywords = [{"nasa", "orbit"}, {"club", "goals"}]      # two parallel lists
+```
+
+<div style="display:inline-block;background:#dfe9ff;border:1px solid #2f55a4;color:#1d3a78;font-weight:700;font-size:0.8em;letter-spacing:.05em;padding:1px 8px;border-radius:4px;margin-top:8px">ALTERNATIVE</div>
+
+```python
+d_keywords = {"space": {"nasa", "orbit"}, "football": {"club", "goals"}}   # one dictionary
+```
+
+**How the alternative works:** One dictionary maps each category name directly to its set of keywords, so name and words can never get out of step.
+
+| Gain | Cost |
+|---|---|
+| no parallel lists; look up a category by name: `d_keywords["space"]` | the statement **requires** two lists as the return value of Ex. 2, so the function must keep them |
+
+**Say:** *"Instead of two parallel lists we could use one dictionary from category to keyword set; the statement fixes the return types, so we kept the lists."*
+
